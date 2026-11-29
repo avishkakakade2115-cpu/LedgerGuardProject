@@ -1,5 +1,5 @@
 
-import { Document, Schema, Types } from "mongoose";
+import { Schema, Types } from "mongoose";
 
 export type TransactionStatus =
   | "pending"
@@ -9,9 +9,10 @@ export type TransactionStatus =
 
 export type TransactionType = "credit" | "debit";
 
-export interface ITransaction extends Document {
+export interface ITransaction {
   eventId: string;
-  amount: number;
+  accountId: Types.ObjectId;
+  amountPaise: number;
   type: TransactionType;
   status: TransactionStatus;
   referenceDetails?: {
@@ -32,10 +33,22 @@ const transactionSchema = new Schema<ITransaction>(
       trim: true,
     },
 
-    amount: {
+    accountId: {
+      type: Schema.Types.ObjectId,
+      ref: "Account",
+      required: [true, "Account ID is required"],
+      index: true,
+    },
+
+    amountPaise: {
       type: Number,
       required: [true, "Transaction amount is required"],
-      min: [0, "Amount cannot be negative"],
+      min: [1, "Transaction amount must be positive"],
+      validate: {
+        validator: (value: number) =>
+          Number.isSafeInteger(value),
+        message: "Transaction amount must be a safe integer in paise",
+      },
     },
 
     type: {
@@ -70,7 +83,5 @@ const transactionSchema = new Schema<ITransaction>(
     timestamps: true,
   }
 );
-
-
 
 export { transactionSchema };
