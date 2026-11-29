@@ -1,9 +1,9 @@
 
-import { Document, Schema, Types } from "mongoose";
+import { Schema, Types } from "mongoose";
 
 export type AccountStatus = "active" | "blocked" | "closed";
 
-export interface IAccount extends Document {
+export interface IAccount {
   userId: Types.ObjectId;
   accountNumber: string;
   balancePaise: number;
