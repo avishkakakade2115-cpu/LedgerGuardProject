@@ -7,6 +7,7 @@ import organizationRoutes from "./routes/organizationRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import tenantTestRoutes from "./routes/tenantTestRoutes.js";
 import dashboardRoutes from "./routes/dashboardRoutes.js";
+import ledgerRoutes from "./routes/ledgerRoutes.js";
 import { env } from "./config/env.js";
 
 const app = express();
@@ -37,6 +38,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/organizations", organizationRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/ledger", ledgerRoutes);
 
 if (env.NODE_ENV !== "production") {
   app.use("/api/tenant-test", tenantTestRoutes);
