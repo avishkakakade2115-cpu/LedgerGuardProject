@@ -1,8 +1,15 @@
-import EntryPortal from "./pages/EntryPortal";
+
+import CompanyDashboard from "./pages/CompanyDashboard";
 
 function App() {
-  return <EntryPortal />;
+  return (
+    <CompanyDashboard
+      previewMode={true}
+      onLogout={() => {}}
+    />
+  );
 }
 
 export default App;
+
 
