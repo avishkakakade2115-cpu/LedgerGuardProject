@@ -1,9 +1,11 @@
 
 
+
 import { useEffect, useState } from "react";
 import Sidebar from "../components/Sidebar";
 import StatCard from "../components/StatCard";
 import Topbar from "../components/Topbar";
+import Organization from "./Organization";
 import {
   getDashboardOverview,
   logoutUser,
@@ -301,6 +303,11 @@ const CompanyDashboard = ({
                 </section>
               </div>
             </>
+          ) : activeSection === "Organizations" ? (
+            <Organization
+              userRole={currentUser.role}
+              organization={organization}
+            />
           ) : (
             <div className="dashboard-panel">
               <p className="dashboard-eyebrow">
