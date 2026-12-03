@@ -74,6 +74,14 @@ export interface DashboardResponse {
     inactiveUsers: number;
   };
 }
+ 
+export interface TenantConnectionResponse {
+  userId: string;
+  organizationId: string;
+  role: "owner" | "admin" | "member";
+  databaseName: string;
+  connectionState: number;
+}
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -157,6 +165,13 @@ export const getCurrentUser = async (): Promise<ApiResponse<User>> => {
 export const getDashboardOverview = async (): Promise<ApiResponse<DashboardResponse>> => {
   return request<ApiResponse<DashboardResponse>>(
     "/api/dashboard/overview"
+  );
+};
+export const getTenantConnection = async (): Promise<
+  ApiResponse<TenantConnectionResponse>
+> => {
+  return request<ApiResponse<TenantConnectionResponse>>(
+    "/api/tenant-test/connection"
   );
 };
 

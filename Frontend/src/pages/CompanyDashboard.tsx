@@ -6,6 +6,8 @@ import Sidebar from "../components/Sidebar";
 import StatCard from "../components/StatCard";
 import Topbar from "../components/Topbar";
 import Organization from "./Organization";
+import AllUsers from "./AllUsers";
+import Tenants from "./Tenants";
 import {
   getDashboardOverview,
   logoutUser,
@@ -303,12 +305,22 @@ const CompanyDashboard = ({
                 </section>
               </div>
             </>
-          ) : activeSection === "Organizations" ? (
-            <Organization
-              userRole={currentUser.role}
-              organization={organization}
-            />
-          ) : (
+          
+) : activeSection === "Organizations" ? (
+  <Organization
+    userRole={currentUser.role}
+    organization={organization}
+  />
+) : activeSection === "All Users" ? (
+  <AllUsers
+    totalUsers={statistics.totalUsers}
+    activeUsers={statistics.activeUsers}
+    inactiveUsers={statistics.inactiveUsers}
+  />
+) : activeSection === "Tenants" ? (
+  <Tenants />
+) : (
+
             <div className="dashboard-panel">
               <p className="dashboard-eyebrow">
                 Organization management
