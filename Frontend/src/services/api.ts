@@ -68,7 +68,7 @@ export interface DashboardResponse {
     email: string;
     role: "owner" | "admin" | "member";
   };
-  statistics: {
+  statistics?: {
     totalUsers: number;
     activeUsers: number;
     inactiveUsers: number;

@@ -171,29 +171,31 @@ const CompanyDashboard = ({
 
   const { organization, currentUser, statistics } = dashboard;
 
-  const stats = [
-    {
-      label: "Total Users",
-      value: String(statistics.totalUsers),
-      detail: "Organization users",
-      icon: "♙",
-      accent: "blue" as const,
-    },
-    {
-      label: "Active Users",
-      value: String(statistics.activeUsers),
-      detail: "Currently active",
-      icon: "✓",
-      accent: "green" as const,
-    },
-    {
-      label: "Inactive Users",
-      value: String(statistics.inactiveUsers),
-      detail: "Currently inactive",
-      icon: "!",
-      accent: "amber" as const,
-    },
-  ];
+  const stats = statistics
+    ? [
+        {
+          label: "Total Users",
+          value: String(statistics.totalUsers),
+          detail: "Organization users",
+          icon: "♙",
+          accent: "blue" as const,
+        },
+        {
+          label: "Active Users",
+          value: String(statistics.activeUsers),
+          detail: "Currently active",
+          icon: "✓",
+          accent: "green" as const,
+        },
+        {
+          label: "Inactive Users",
+          value: String(statistics.inactiveUsers),
+          detail: "Currently inactive",
+          icon: "!",
+          accent: "amber" as const,
+        },
+      ]
+    : [];
 
   return (
     <div className="dashboard-layout">
@@ -333,20 +335,23 @@ const CompanyDashboard = ({
               </div>
             </>
           
-) : activeSection === "Organizations" ? (
+) : activeSection === "Organizations" &&
+  sectionPermissions.Organizations.includes(currentUser.role) ? (
   <Organization
     userRole={currentUser.role}
     organization={organization}
   />
 ) : activeSection === "All Users" &&
-  (currentUser.role === "owner" || currentUser.role === "admin") ? (
+  (currentUser.role === "owner" || currentUser.role === "admin") &&
+  statistics ? (
   <AllUsers
     userRole={currentUser.role}
     totalUsers={statistics.totalUsers}
     activeUsers={statistics.activeUsers}
     inactiveUsers={statistics.inactiveUsers}
   />
-) : activeSection === "Tenants" ? (
+) : activeSection === "Tenants" &&
+  sectionPermissions.Tenants.includes(currentUser.role) ? (
   <Tenants />
 ) : (
 
