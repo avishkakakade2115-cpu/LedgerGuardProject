@@ -93,9 +93,11 @@ const Tenants = () => {
     <div className="tenants-page">
       <div className="tenants-header">
         <div>
-          <p className="tenants-eyebrow">Organization management</p>
+          <p className="tenants-eyebrow">Platform & Tenant Administration</p>
           <h1>Tenant Management</h1>
-          <p>Monitor your organization's tenant database connection.</p>
+          <p>
+            Monitor and manage your organization's tenant database connection.
+          </p>
         </div>
 
         <span

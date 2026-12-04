@@ -38,11 +38,17 @@ const Organization = ({ userRole, organization }: OrganizationProps) => {
       <div className="organization-heading">
         <div>
           <p className="organization-eyebrow">
-            Company management
+            {userRole === "owner"
+              ? "Company Management"
+              : userRole === "admin"
+                ? "Organization Administration"
+                : "Company Information"}
           </p>
           <h2>My Organization</h2>
           <p>
-            View your registered company information and details.
+            {userRole === "owner"
+              ? "View your organization details and manage company information."
+              : "View your registered organization's information and details."}
           </p>
         </div>
 

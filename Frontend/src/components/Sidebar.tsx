@@ -1,6 +1,7 @@
 
-
 import "../styles/dashboard.css";
+
+type UserRole = "owner" | "admin" | "member";
 
 type SidebarProps = {
   activeItem: string;
@@ -9,14 +10,48 @@ type SidebarProps = {
   userRole?: string;
 };
 
-const menuItems = [
-  { name: "Dashboard", icon: "⌂" },
-  { name: "Organizations", icon: "▣" },
-  { name: "All Users", icon: "♙" },
-  { name: "Tenants", icon: "▤" },
-  { name: "Analytics", icon: "▥" },
-  { name: "Activity Logs", icon: "◷" },
-  { name: "Reports", icon: "▧" },
+type MenuItem = {
+  name: string;
+  icon: string;
+  allowedRoles: UserRole[];
+};
+
+const menuItems: MenuItem[] = [
+  {
+    name: "Dashboard",
+    icon: "⌂",
+    allowedRoles: ["owner", "admin", "member"],
+  },
+  {
+    name: "Organizations",
+    icon: "▣",
+    allowedRoles: ["owner", "admin", "member"],
+  },
+  {
+    name: "All Users",
+    icon: "♙",
+    allowedRoles: ["owner", "admin"],
+  },
+  {
+    name: "Tenants",
+    icon: "▤",
+    allowedRoles: ["owner"],
+  },
+  {
+    name: "Analytics",
+    icon: "▥",
+    allowedRoles: ["owner", "admin"],
+  },
+  {
+    name: "Activity Logs",
+    icon: "◷",
+    allowedRoles: ["owner", "admin"],
+  },
+  {
+    name: "Reports",
+    icon: "▧",
+    allowedRoles: ["owner", "admin", "member"],
+  },
 ];
 
 const Sidebar = ({
@@ -25,9 +60,19 @@ const Sidebar = ({
   userName,
   userRole,
 }: SidebarProps) => {
+  const role: UserRole | null =
+    userRole === "owner" ||
+    userRole === "admin" ||
+    userRole === "member"
+      ? userRole
+      : null;
+
+  const visibleMenuItems = role
+    ? menuItems.filter((item) => item.allowedRoles.includes(role))
+    : [];
+
   return (
     <aside className="sidebar">
-
       {/* Logo */}
       <div className="sidebar-logo">
         <div className="logo-icon">L</div>
@@ -42,7 +87,7 @@ const Sidebar = ({
         <p className="sidebar-heading">MAIN MENU</p>
 
         <nav className="sidebar-nav">
-          {menuItems.map((item) => (
+          {visibleMenuItems.map((item) => (
             <button
               key={item.name}
               type="button"
@@ -75,23 +120,25 @@ const Sidebar = ({
           }
           onClick={() => onNavigate("Settings")}
         >
-          <span className="sidebar-icon" aria-hidden="true">⚙</span>
+          <span className="sidebar-icon" aria-hidden="true">
+            ⚙
+          </span>
           <span>Settings</span>
         </button>
 
         <div className="sidebar-profile">
           <div className="profile-avatar">
-            {(userName ? userName[0] : "O")?.toUpperCase()}
+            {(userName ? userName[0] : "O").toUpperCase()}
           </div>
+
           <div className="profile-info">
             <h4>{userName || "Organization User"}</h4>
             <span style={{ textTransform: "capitalize" }}>
-              {userRole ? `${userRole} Access` : "Active Member"}
+              {role ? `${role} Access` : "Access unavailable"}
             </span>
           </div>
         </div>
       </div>
-
     </aside>
   );
 };

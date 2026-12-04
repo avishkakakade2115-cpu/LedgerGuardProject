@@ -14,7 +14,18 @@ import {
   type DashboardResponse,
 } from "../services/api";
 import "../styles/dashboard.css";
+type UserRole = "owner" | "admin" | "member";
 
+const sectionPermissions: Record<string, UserRole[]> = {
+  Dashboard: ["owner", "admin", "member"],
+  Organizations: ["owner", "admin", "member"],
+  "All Users": ["owner", "admin"],
+  Tenants: ["owner"],
+  Analytics: ["owner", "admin"],
+  "Activity Logs": ["owner", "admin"],
+  Reports: ["owner", "admin", "member"],
+  Settings: ["owner", "admin", "member"],
+};
 type CompanyDashboardProps = {
   onLogout: () => void;
   previewMode?: boolean;
@@ -121,7 +132,15 @@ const CompanyDashboard = ({
   };
 
   const handleNavigate = (section: string) => {
-    setActiveSection(section);
+    const role = dashboard?.currentUser.role as UserRole | undefined;
+
+    if (!role) return;
+
+    const allowedRoles = sectionPermissions[section];
+
+    if (allowedRoles?.includes(role)) {
+      setActiveSection(section);
+    }
   };
 
   if (loading) {
@@ -223,13 +242,19 @@ const CompanyDashboard = ({
               <div className="dashboard-welcome">
                 <div>
                   <p className="dashboard-eyebrow">
-                    Organization overview
+                    {currentUser.role === "owner"
+                      ? "Organization Overview"
+                      : currentUser.role === "admin"
+                        ? "Organization Management"
+                        : "My Workspace"}
                   </p>
 
                   <h1>Welcome back, {currentUser.name}</h1>
 
                   <p className="dashboard-description">
-                    Here's an overview of {organization.name}.
+                    {currentUser.role === "member"
+                      ? `Welcome to your workspace at ${organization.name}.`
+                      : `Here's an overview of ${organization.name}.`}
                   </p>
                 </div>
 
@@ -238,11 +263,13 @@ const CompanyDashboard = ({
                 </span>
               </div>
 
-              <div className="dashboard-stat-grid">
-                {stats.map((stat) => (
-                  <StatCard key={stat.label} {...stat} />
-                ))}
-              </div>
+              {currentUser.role !== "member" && (
+                <div className="dashboard-stat-grid">
+                  {stats.map((stat) => (
+                    <StatCard key={stat.label} {...stat} />
+                  ))}
+                </div>
+              )}
 
               <div className="dashboard-panels">
                 <section className="dashboard-panel">
@@ -311,8 +338,10 @@ const CompanyDashboard = ({
     userRole={currentUser.role}
     organization={organization}
   />
-) : activeSection === "All Users" ? (
+) : activeSection === "All Users" &&
+  (currentUser.role === "owner" || currentUser.role === "admin") ? (
   <AllUsers
+    userRole={currentUser.role}
     totalUsers={statistics.totalUsers}
     activeUsers={statistics.activeUsers}
     inactiveUsers={statistics.inactiveUsers}

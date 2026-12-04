@@ -2,12 +2,14 @@
 import "../styles/users.css";
 
 type AllUsersProps = {
+  userRole: "owner" | "admin";
   totalUsers: number;
   activeUsers: number;
   inactiveUsers: number;
 };
 
 const AllUsers = ({
+  userRole,
   totalUsers,
   activeUsers,
   inactiveUsers,
@@ -16,9 +18,15 @@ const AllUsers = ({
     <div className="users-page">
       <div className="users-header">
         <div>
-          <p className="users-eyebrow">Organization management</p>
+          <p className="users-eyebrow">
+            Organization {userRole === "owner" ? "Management" : "Administration"}
+          </p>
           <h1>All Users</h1>
-          <p>Manage and monitor your organization's users.</p>
+          <p>
+            {userRole === "owner"
+              ? "Manage and monitor all users in your organization."
+              : "View and administer users belonging to your organization."}
+          </p>
         </div>
       </div>
 
