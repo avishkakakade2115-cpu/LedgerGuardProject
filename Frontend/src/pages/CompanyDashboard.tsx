@@ -8,6 +8,9 @@ import Topbar from "../components/Topbar";
 import Organization from "./Organization";
 import AllUsers from "./AllUsers";
 import Tenants from "./Tenants";
+import Analytics from "./Analytics";
+import ActivityLogs from "./ActivityLogs";
+import Reports from "./Reports";
 import {
   getDashboardOverview,
   logoutUser,
@@ -353,6 +356,15 @@ const CompanyDashboard = ({
 ) : activeSection === "Tenants" &&
   sectionPermissions.Tenants.includes(currentUser.role) ? (
   <Tenants />
+) : activeSection === "Analytics" &&
+  sectionPermissions.Analytics.includes(currentUser.role) ? (
+  <Analytics statistics={statistics} />
+) : activeSection === "Activity Logs" &&
+  sectionPermissions["Activity Logs"].includes(currentUser.role) ? (
+  <ActivityLogs />
+) : activeSection === "Reports" &&
+  sectionPermissions.Reports.includes(currentUser.role) ? (
+  <Reports statistics={statistics} />
 ) : (
 
             <div className="dashboard-panel">
