@@ -14,8 +14,8 @@ Click "Continue to Admin Account".
 ## Step 2: Administrator Account
 
 Field	Value to Enter
-Administrator Full Name:	John Doe
-Login Email Address:	john.doe@acmetechnologies.com
+Administrator Full Name:	Acme Admin
+Login Email Address:	acme.admin@acmetechnologies.com
 Password:	SecurePass123!
 Confirm Password:	SecurePass123!
 
@@ -36,7 +36,7 @@ Click "Proceed to Sign In".
 On the Sign In page:
 
 Field	Value
-Email Address:	john.doe@acmetechnologies.com
+Email Address:	acme.admin@acmetechnologies.com
 Password:	SecurePass123!
 
 Click "Sign In".
@@ -74,8 +74,8 @@ Click "Continue to Admin Account".
 ## Step 2: Administrator Account
 
 Field	Value to Enter
-Administrator Full Name:	Jeson Holder
-Login Email Address:	jeson.holder@demotechnologies.com
+Administrator Full Name:	demo admin
+Login Email Address:	demo.admin@demotechnologies.com
 Password:	SecurePass12345!
 Confirm Password:	SecurePass12345!
 
@@ -84,5 +84,5 @@ Confirm Password:	SecurePass12345!
 On the Sign In page:
 
 Field	Value
-Email Address:	jeson.holder@demotechnologies.com
+Email Address:	demo.admin@demotechnologies.com
 Password:	SecurePass12345!
