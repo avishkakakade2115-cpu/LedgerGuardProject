@@ -11,6 +11,7 @@ import Tenants from "./Tenants";
 import Analytics from "./Analytics";
 import ActivityLogs from "./ActivityLogs";
 import Reports from "./Reports";
+import Settings from "./Settings";
 import {
   getDashboardOverview,
   logoutUser,
@@ -365,6 +366,13 @@ const CompanyDashboard = ({
 ) : activeSection === "Reports" &&
   sectionPermissions.Reports.includes(currentUser.role) ? (
   <Reports statistics={statistics} />
+) : activeSection === "Settings" &&
+  sectionPermissions.Settings.includes(currentUser.role) ? (
+  <Settings
+    currentUser={currentUser}
+    organization={organization}
+    userRole={currentUser.role}
+  />
 ) : (
 
             <div className="dashboard-panel">
