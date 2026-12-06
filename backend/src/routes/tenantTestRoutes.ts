@@ -1,7 +1,9 @@
 
+
 import { Router, Request, Response } from "express";
 
 import { authenticateUser } from "../middleware/authMiddleware.js";
+import { authorizeRoles } from "../middleware/roleMiddleware.js";
 import { resolveTenant } from "../middleware/tenantMiddleware.js";
 
 const router = Router();
@@ -9,6 +11,7 @@ const router = Router();
 router.get(
   "/connection",
   authenticateUser,
+  authorizeRoles("owner"),
   resolveTenant,
   (req: Request, res: Response): void => {
     const connection = req.tenantConnection;

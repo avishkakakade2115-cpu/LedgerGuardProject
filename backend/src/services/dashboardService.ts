@@ -30,12 +30,24 @@ export const getOrganizationDashboardOverview = async ({
     throw new Error("User not found or inactive");
   }
 
-  // Count users belonging only to this organization
-  const [totalUsers, activeUsers, inactiveUsers] = await Promise.all([
-    User.countDocuments({ organizationId }),
-    User.countDocuments({ organizationId, isActive: true }),
-    User.countDocuments({ organizationId, isActive: false }),
-  ]);
+  // Only owners and admins can access organization-wide statistics.
+  let statistics:
+    | { totalUsers: number; activeUsers: number; inactiveUsers: number }
+    | undefined;
+
+  if (currentUser.role === "owner" || currentUser.role === "admin") {
+    const [totalUsers, activeUsers, inactiveUsers] = await Promise.all([
+      User.countDocuments({ organizationId }),
+      User.countDocuments({ organizationId, isActive: true }),
+      User.countDocuments({ organizationId, isActive: false }),
+    ]);
+
+    statistics = {
+      totalUsers,
+      activeUsers,
+      inactiveUsers,
+    };
+  }
 
   return {
     organization: {
@@ -58,10 +70,6 @@ export const getOrganizationDashboardOverview = async ({
       role: currentUser.role,
     },
 
-    statistics: {
-      totalUsers,
-      activeUsers,
-      inactiveUsers,
-    },
+    ...(statistics ? { statistics } : {}),
   };
 };

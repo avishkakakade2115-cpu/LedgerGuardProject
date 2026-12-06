@@ -1,0 +1,373 @@
+.tenants-page {
+  width: 100%;
+  color: #24324a;
+}
+
+.tenants-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.tenants-eyebrow {
+  margin: 0 0 9px;
+  color: #71809a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.tenants-header h1 {
+  margin: 0;
+  color: #173b72;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.tenants-header > div > p:last-child {
+  margin: 9px 0 0;
+  color: #7b879b;
+  font-size: 13px;
+}
+
+.tenant-refresh-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 11px 17px;
+  border: 1px solid #dce5f1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #244b80;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+  white-space: nowrap;
+}
+
+.tenant-refresh-button:hover:not(:disabled) {
+  background: #f2f6fc;
+  border-color: #aebfd8;
+}
+
+.tenant-refresh-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.tenant-refresh-button span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.tenant-overview-card {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 25px;
+  padding: 25px 27px 0;
+  border: 1px solid #dfe8f4;
+  border-radius: 13px;
+  background: linear-gradient(120deg, #ffffff 0%, #f5f8fd 100%);
+}
+
+.tenant-overview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tenant-database-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  background: #eaf1fc;
+  color: #28558d;
+  font-size: 24px;
+}
+
+.tenant-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tenant-status.connected {
+  background: #e8f7ef;
+  color: #21834e;
+}
+
+.tenant-status.disconnected {
+  background: #fff3e5;
+  color: #b56a16;
+}
+
+.tenant-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.tenant-overview-content {
+  padding: 25px 0 23px;
+}
+
+.tenant-overview-content p {
+  margin: 0 0 8px;
+  color: #7d8ba1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+}
+
+.tenant-overview-content h2 {
+  margin: 0;
+  color: #173b72;
+  font-size: 24px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tenant-overview-content > span {
+  display: block;
+  margin-top: 8px;
+  color: #8490a3;
+  font-size: 12px;
+}
+
+.tenant-overview-footer {
+  display: flex;
+  gap: 55px;
+  padding: 17px 0;
+  border-top: 1px solid #e3eaf3;
+}
+
+.tenant-overview-footer div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tenant-overview-footer span {
+  color: #8290a5;
+  font-size: 11px;
+}
+
+.tenant-overview-footer strong {
+  color: #344966;
+  font-size: 12px;
+}
+
+.tenant-details-section {
+  padding: 24px;
+  border: 1px solid #e3e9f1;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.tenant-section-heading {
+  margin-bottom: 22px;
+}
+
+.tenant-section-heading .tenants-eyebrow {
+  margin-bottom: 7px;
+}
+
+.tenant-section-heading h2 {
+  margin: 0;
+  color: #203e68;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.tenant-section-heading > div > span {
+  display: block;
+  margin-top: 7px;
+  color: #8994a5;
+  font-size: 12px;
+}
+
+.tenant-details-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.tenant-detail-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 17px;
+  border: 1px solid #edf0f5;
+  border-radius: 10px;
+  background: #fbfcfe;
+}
+
+.tenant-detail-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 39px;
+  height: 39px;
+  border-radius: 9px;
+  background: #edf3fc;
+  color: #315c91;
+  font-size: 19px;
+}
+
+.tenant-detail-card > div {
+  min-width: 0;
+}
+
+.tenant-detail-card p {
+  margin: 0 0 6px;
+  color: #8995a7;
+  font-size: 11px;
+}
+
+.tenant-detail-card h3 {
+  margin: 0;
+  color: #344965;
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.tenant-loading,
+.tenant-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  padding: 30px;
+  border: 1px solid #e3e9f1;
+  border-radius: 12px;
+  background: #ffffff;
+  text-align: center;
+}
+
+.tenant-loader {
+  width: 34px;
+  height: 34px;
+  margin-bottom: 17px;
+  border: 3px solid #e5edf8;
+  border-top-color: #315c91;
+  border-radius: 50%;
+  animation: tenant-spin 0.8s linear infinite;
+}
+
+@keyframes tenant-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tenant-loading h2,
+.tenant-error h2 {
+  margin: 0;
+  color: #203e68;
+  font-size: 17px;
+}
+
+.tenant-loading p,
+.tenant-error p {
+  margin: 9px 0 0;
+  color: #8490a3;
+  font-size: 13px;
+}
+
+.tenant-error-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: #fff0ed;
+  color: #d35c4b;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.tenant-error button {
+  margin-top: 19px;
+  padding: 10px 19px;
+  border: none;
+  border-radius: 8px;
+  background: #244b80;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tenant-error button:hover {
+  background: #173b72;
+}
+
+.tenant-inline-error {
+  margin-bottom: 18px;
+  padding: 12px 15px;
+  border: 1px solid #f1d4ce;
+  border-radius: 8px;
+  background: #fff6f4;
+  color: #b34d40;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .tenants-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .tenants-header h1 {
+    font-size: 24px;
+  }
+
+  .tenant-overview-card {
+    padding: 20px 19px 0;
+  }
+
+  .tenant-overview-content h2 {
+    font-size: 20px;
+  }
+
+  .tenant-overview-footer {
+    gap: 30px;
+  }
+
+  .tenant-details-section {
+    padding: 18px;
+  }
+
+  .tenant-details-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 420px) {
+  .tenant-overview-footer {
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .tenant-refresh-button {
+    width: 100%;
+  }
+}

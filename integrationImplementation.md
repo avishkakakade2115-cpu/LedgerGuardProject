@@ -2,11 +2,11 @@
 
 ## 1. Project Overview
 
-**Project:** LedgerGuard  
-**Architecture:** Multi-tenant SaaS application  
-**Backend:** Node.js, Express.js, TypeScript, MongoDB, Mongoose  
-**Frontend:** React, TypeScript, Vite  
-**Authentication:** JWT-based authentication  
+**Project:** LedgerGuard
+**Architecture:** Multi-tenant SaaS application
+**Backend:** Node.js, Express.js, TypeScript, MongoDB, Mongoose
+**Frontend:** React, TypeScript, Vite
+**Authentication:** JWT-based authentication
 **Database:** MongoDB Atlas with a central database and separate logical tenant databases for organizations.
 
 ### Main objective
