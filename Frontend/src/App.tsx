@@ -1,15 +1,7 @@
-
-import CompanyDashboard from "./pages/CompanyDashboard";
+import EntryPortal from "./pages/EntryPortal";
 
 function App() {
-  return (
-    <CompanyDashboard
-      onLogout={() => {
-        window.location.reload();
-      }}
-      previewMode={true}
-    />
-  );
+  return <EntryPortal />;
 }
 
 export default App;
