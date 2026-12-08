@@ -58,7 +58,7 @@ export const authenticateUser = async (
   try {
     const user = await User.findById(decoded.userId);
 
-    if (
+        if (
       !user ||
       !user.isActive ||
       user.organizationId.toString() !== decoded.organizationId
@@ -66,6 +66,14 @@ export const authenticateUser = async (
       res.status(401).json({
         success: false,
         message: "User account is unavailable",
+      });
+      return;
+    }
+
+    if (!["owner", "admin", "member"].includes(user.role)) {
+      res.status(403).json({
+        success: false,
+        message: "User role is invalid",
       });
       return;
     }
