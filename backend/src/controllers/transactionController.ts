@@ -27,7 +27,12 @@ type TransactionFilter = {
   status?: TransactionStatus;
 };
 
-// Validates pagination, filtering and sorting parameters.
+// Validate supported user roles.
+const isValidRole = (role: string): boolean => {
+  return ["owner", "admin", "member"].includes(role);
+};
+
+// Validate pagination, filtering and sorting parameters.
 const getQueryOptions = (
   req: Request,
   res: Response
@@ -38,13 +43,19 @@ const getQueryOptions = (
   const rawStatus = req.query.status;
   const rawSort = req.query.sort;
 
-  const page = rawPage === undefined
-    ? 1
-    : typeof rawPage === "string" ? Number(rawPage) : NaN;
+  const page =
+    rawPage === undefined
+      ? 1
+      : typeof rawPage === "string"
+        ? Number(rawPage)
+        : NaN;
 
-  const limit = rawLimit === undefined
-    ? 10
-    : typeof rawLimit === "string" ? Number(rawLimit) : NaN;
+  const limit =
+    rawLimit === undefined
+      ? 10
+      : typeof rawLimit === "string"
+        ? Number(rawLimit)
+        : NaN;
 
   if (
     !Number.isSafeInteger(page) ||
@@ -106,13 +117,13 @@ const getQueryOptions = (
   }
 
   return {
-  page,
-  limit,
-  skip: (page - 1) * limit,
-  sortOrder: rawSort === "oldest" ? 1 : -1,
-  ...(type !== undefined && { type }),
-  ...(status !== undefined && { status }),
-};
+    page,
+    limit,
+    skip: (page - 1) * limit,
+    sortOrder: rawSort === "oldest" ? 1 : -1,
+    ...(type !== undefined && { type }),
+    ...(status !== undefined && { status }),
+  };
 };
 
 // GET /api/transactions
@@ -125,6 +136,14 @@ export const getTransactions = async (
       res.status(401).json({
         success: false,
         message: "Authentication required",
+      });
+      return;
+    }
+
+    if (!isValidRole(req.user.role)) {
+      res.status(403).json({
+        success: false,
+        message: "Invalid user role",
       });
       return;
     }
@@ -142,7 +161,6 @@ export const getTransactions = async (
 
     const filter: TransactionFilter = {};
 
-    // Members can see only transactions for their own accounts.
     if (req.user.role === "member") {
       const accounts = await AccountModel.find({
         userId: new Types.ObjectId(req.user.userId),
@@ -202,6 +220,14 @@ export const getAccountTransactions = async (
       return;
     }
 
+    if (!isValidRole(req.user.role)) {
+      res.status(403).json({
+        success: false,
+        message: "Invalid user role",
+      });
+      return;
+    }
+
     const accountId = req.params.accountId;
 
     if (
@@ -238,7 +264,6 @@ export const getAccountTransactions = async (
       return;
     }
 
-    // Members cannot view another user's account transactions.
     if (
       req.user.role === "member" &&
       account.userId.toString() !== req.user.userId
@@ -301,6 +326,14 @@ export const getTransactionById = async (
       return;
     }
 
+    if (!isValidRole(req.user.role)) {
+      res.status(403).json({
+        success: false,
+        message: "Invalid user role",
+      });
+      return;
+    }
+
     const transactionId = req.params.transactionId;
 
     if (
@@ -346,7 +379,6 @@ export const getTransactionById = async (
       return;
     }
 
-    // Members can only view transactions from their own accounts.
     if (
       req.user.role === "member" &&
       account.userId.toString() !== req.user.userId
