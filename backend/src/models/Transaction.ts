@@ -15,11 +15,16 @@ export interface ITransaction {
   amountPaise: number;
   type: TransactionType;
   status: TransactionStatus;
+
+  reversalOf?: Types.ObjectId;
+  reversedBy?: Types.ObjectId;
+
   referenceDetails?: {
     referenceType?: string;
     referenceId?: string;
     description?: string;
   };
+
   createdAt: Date;
   updatedAt: Date;
 }
@@ -54,7 +59,7 @@ const transactionSchema = new Schema<ITransaction>(
     type: {
       type: String,
       enum: ["credit", "debit"],
-      required: [true, "Transaction type is required"],
+      required: true,
     },
 
     status: {
@@ -62,6 +67,17 @@ const transactionSchema = new Schema<ITransaction>(
       enum: ["pending", "completed", "failed", "reversed"],
       default: "pending",
       required: true,
+    },
+
+    reversalOf: {
+      type: Schema.Types.ObjectId,
+      ref: "Transaction",
+      index: true,
+    },
+
+    reversedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "Transaction",
     },
 
     referenceDetails: {
@@ -82,6 +98,11 @@ const transactionSchema = new Schema<ITransaction>(
   {
     timestamps: true,
   }
+);
+
+transactionSchema.index(
+  { reversalOf: 1 },
+  { unique: true, sparse: true }
 );
 
 export { transactionSchema };
