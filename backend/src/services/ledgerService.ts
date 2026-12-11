@@ -308,3 +308,246 @@ export const processLedgerTransaction = async (
     }
   }
 };
+
+
+
+export interface ReverseLedgerRequest {
+  organizationId: string;
+  userId: string;
+  transactionId: string;
+  eventId: string;
+  referenceDetails?: {
+    referenceType?: string;
+    referenceId?: string;
+    description?: string;
+  };
+}
+
+export interface ReverseLedgerResult {
+  isDuplicate: boolean;
+  account?: unknown;
+  transaction?: unknown;
+  originalTransaction?: unknown;
+}
+
+export const reverseLedgerTransaction = async (
+  request: ReverseLedgerRequest
+): Promise<ReverseLedgerResult> => {
+  const {
+    organizationId,
+    userId,
+    transactionId,
+    eventId,
+    referenceDetails,
+  } = request;
+
+  if (!organizationId.trim() || !userId.trim()) {
+    throw new Error("Organization ID and User ID are required");
+  }
+
+  if (!Types.ObjectId.isValid(transactionId)) {
+    throw new Error("Invalid transaction ID");
+  }
+
+  if (!eventId.trim()) {
+    throw new Error("Event ID is required");
+  }
+
+  const lock = await acquireLock(
+    `ledger-reversal:${organizationId}:${transactionId}`
+  );
+
+  if (!lock) {
+    throw new Error(
+      "Another process is already handling this reversal"
+    );
+  }
+
+  let session: mongoose.ClientSession | undefined;
+
+  try {
+    const AccountModel =
+      await getTenantAccountModel(organizationId);
+
+    const TransactionModel =
+      await getTenantTransactionModel(organizationId);
+
+    if (AccountModel.db !== TransactionModel.db) {
+      throw new Error(
+        "Account and Transaction models use different database connections"
+      );
+    }
+
+    await Promise.all([
+      AccountModel.init(),
+      TransactionModel.init(),
+    ]);
+
+    const mongoSession = await AccountModel.db.startSession();
+
+session = mongoSession;
+
+let result: ReverseLedgerResult | null = null;
+
+await mongoSession.withTransaction(async () => {
+      const originalTransaction =
+        await TransactionModel.findById(transactionId)
+          .session(mongoSession)
+
+      if (!originalTransaction) {
+        throw new Error("Transaction not found");
+      }
+
+      // Prevent reversal of the same original transaction twice.
+      const existingReversal =
+        await TransactionModel.findOne({
+          reversalOf: originalTransaction._id,
+        }).session(mongoSession)
+
+      if (existingReversal) {
+        result = {
+          isDuplicate: true,
+          transaction: existingReversal.toObject(),
+          originalTransaction: originalTransaction.toObject(),
+        };
+        return;
+      }
+
+      // An event ID cannot be reused for another operation.
+      const existingEvent =
+        await TransactionModel.findOne({
+          eventId: eventId.trim(),
+        }).session(mongoSession)
+
+      if (existingEvent) {
+        throw new Error("Event ID already used");
+      }
+
+      if (originalTransaction.status !== "completed") {
+        throw new Error(
+          "Only completed transactions can be reversed"
+        );
+      }
+
+      const account =
+        await AccountModel.findOne({
+          _id: originalTransaction.accountId,
+          userId: new Types.ObjectId(userId),
+        }).session(mongoSession)
+
+      if (!account) {
+        throw new Error("Account not found or unavailable");
+      }
+
+      if (account.status !== "active") {
+        throw new Error("Account is not active");
+      }
+
+      const reversalType =
+        originalTransaction.type === "credit"
+          ? "debit"
+          : "credit";
+
+      const amountPaise = originalTransaction.amountPaise;
+
+      const balanceFilter = {
+  _id: account._id,
+  status: "active" as const,
+  balancePaise:
+    reversalType === "debit"
+      ? { $gte: amountPaise }
+      : { $lte: Number.MAX_SAFE_INTEGER - amountPaise },
+};
+      const balanceChange =
+        reversalType === "credit"
+          ? amountPaise
+          : -amountPaise;
+
+      const updatedAccount =
+        await AccountModel.findOneAndUpdate(
+          balanceFilter,
+          {
+            $inc: {
+              balancePaise: balanceChange,
+            },
+          },
+          {
+            new: true,
+            session: mongoSession,
+            runValidators: true,
+          }
+        );
+
+      if (!updatedAccount) {
+        if (
+          reversalType === "debit" &&
+          account.balancePaise < amountPaise
+        ) {
+          throw new Error(
+            "Insufficient account balance for reversal"
+          );
+        }
+
+        throw new Error(
+          "Account balance limit exceeded or account is inactive"
+        );
+      }
+
+      const reversalTransaction =
+        new TransactionModel({
+          eventId: eventId.trim(),
+          accountId: originalTransaction.accountId,
+          amountPaise,
+          type: reversalType,
+          status: "completed",
+          reversalOf: originalTransaction._id,
+          referenceDetails: {
+  referenceType: "reversal",
+  referenceId: originalTransaction.eventId,
+  description:
+    referenceDetails?.description ??
+    `Reversal of transaction ${originalTransaction.eventId}`,
+},
+        });
+
+      await reversalTransaction.save({ session: mongoSession });
+
+      // Link the original transaction to its reversal.
+      originalTransaction.status = "reversed";
+      originalTransaction.reversedBy =
+        reversalTransaction._id;
+
+      await originalTransaction.save({ session: mongoSession });
+
+      result = {
+        isDuplicate: false,
+        account: updatedAccount.toObject(),
+        transaction: reversalTransaction.toObject(),
+        originalTransaction: originalTransaction.toObject(),
+      };
+    });
+
+    if (!result) {
+      throw new Error("Transaction reversal did not complete");
+    }
+
+    return result;
+  } finally {
+    if (session) {
+      try {
+        await session.endSession();
+      } catch (error) {
+        console.error("Session cleanup failed:", error);
+      }
+    }
+
+    try {
+      await releaseLock(lock);
+    } catch (error) {
+      console.error(
+        "Reversal lock release failed:",
+        error
+      );
+    }
+  }
+};
