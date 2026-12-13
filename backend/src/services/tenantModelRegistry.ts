@@ -1,13 +1,21 @@
+
 import {
   IAccount,
   accountSchema,
 } from "../models/Account.js";
-import { Connection, Model, Schema } from "mongoose";
-import { getTenantConnection } from "./tenantConnectionManager.js";
+
 import {
   ITransaction,
   transactionSchema,
 } from "../models/Transaction.js";
+
+import {
+  IAuditLog,
+  auditLogSchema,
+} from "../models/AuditLog.js";
+
+import { Connection, Model, Schema } from "mongoose";
+import { getTenantConnection } from "./tenantConnectionManager.js";
 
 /**
  * Returns an existing tenant model or registers a new one.
@@ -32,8 +40,7 @@ export const getTenantModel = async <T>(
 };
 
 /**
- * Gets or registers the Transaction model
- * on the organization's tenant database.
+ * Gets or registers the Transaction model.
  */
 export const getTenantTransactionModel = async (
   organizationId: string
@@ -44,9 +51,9 @@ export const getTenantTransactionModel = async (
     transactionSchema
   );
 };
+
 /**
- * Gets or registers the Account model
- * on the organization's tenant database.
+ * Gets or registers the Account model.
  */
 export const getTenantAccountModel = async (
   organizationId: string
@@ -55,5 +62,18 @@ export const getTenantAccountModel = async (
     organizationId,
     "Account",
     accountSchema
+  );
+};
+
+/**
+ * Gets or registers the AuditLog model.
+ */
+export const getTenantAuditLogModel = async (
+  organizationId: string
+): Promise<Model<IAuditLog>> => {
+  return getTenantModel<IAuditLog>(
+    organizationId,
+    "AuditLog",
+    auditLogSchema
   );
 };

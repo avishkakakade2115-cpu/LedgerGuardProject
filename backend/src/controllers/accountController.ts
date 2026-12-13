@@ -4,6 +4,7 @@ import { Types } from "mongoose";
 import { randomBytes } from "crypto";
 
 import { getTenantAccountModel } from "../services/tenantModelRegistry.js";
+import { createAuditLog } from "../services/auditLogService.js";
 
 // POST /api/accounts
 export const createAccount = async (
@@ -34,6 +35,18 @@ export const createAccount = async (
       currency: "INR",
       status: "active",
     });
+    await createAuditLog({
+  organizationId: req.user.organizationId,
+  userId: req.user.userId,
+  action: "ACCOUNT_CREATED",
+  targetType: "account",
+  targetId: account._id.toString(),
+  description: "New account created successfully",
+  metadata: {
+    accountNumber: account.accountNumber,
+    currency: account.currency,
+  },
+});
 
     res.status(201).json({
       success: true,

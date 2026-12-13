@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import { Types } from "mongoose";
 
 import { getTenantAccountModel } from "../services/tenantModelRegistry.js";
+import { createAuditLog } from "../services/auditLogService.js";
 
 import {
   processLedgerTransaction,
@@ -124,6 +125,23 @@ const handleLedgerTransaction = async (
       });
       return;
     }
+    await createAuditLog({
+  organizationId: req.user.organizationId,
+  userId: req.user.userId,
+  action: type === "credit" ? "MONEY_CREDITED" : "MONEY_DEBITED",
+  targetType: "transaction",
+  targetId: String(
+    (result as any).transaction?._id ??
+    (result as any).transactionId ??
+    ""
+  ),
+  description: `${type} transaction completed successfully`,
+  metadata: {
+    accountId,
+    amountPaise,
+    eventId: eventId.trim(),
+  },
+});
 
     res.status(200).json({
       success: true,
