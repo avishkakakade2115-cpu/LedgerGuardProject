@@ -11,6 +11,7 @@ import ledgerRoutes from "./routes/ledgerRoutes.js";
 import accountRoutes from "./routes/accountRoutes.js";
 import transactionRoutes from "./routes/transactionRoutes.js";
 import reportRoutes from "./routes/reportRoutes.js";
+import auditLogRoutes from "./routes/auditLogRoutes.js";
 
 import { env } from "./config/env.js";
 
@@ -46,6 +47,7 @@ app.use("/api/ledger", ledgerRoutes);
 app.use("/api/accounts", accountRoutes);
 app.use("/api/transactions", transactionRoutes);
 app.use("/api/reports", reportRoutes);
+app.use("/api/audit-logs", auditLogRoutes);
 
 if (env.NODE_ENV !== "production") {
   app.use("/api/tenant-test", tenantTestRoutes);

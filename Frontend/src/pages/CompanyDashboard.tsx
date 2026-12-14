@@ -6,6 +6,8 @@ import Sidebar from "../components/Sidebar";
 import StatCard from "../components/StatCard";
 import Topbar from "../components/Topbar";
 import Organization from "./Organization";
+import Accounts from "./Accounts";
+import Ledger from "./Ledger";
 import AllUsers from "./AllUsers";
 import Tenants from "./Tenants";
 import Analytics from "./Analytics";
@@ -22,6 +24,8 @@ type UserRole = "owner" | "admin" | "member";
 
 const sectionPermissions: Record<string, UserRole[]> = {
   Dashboard: ["owner", "admin", "member"],
+  Accounts: ["owner", "admin", "member"],
+  Ledger: ["owner", "admin", "member"],
   Organizations: ["owner", "admin", "member"],
   "All Users": ["owner", "admin"],
   Tenants: ["owner"],
@@ -41,6 +45,7 @@ const CompanyDashboard = ({
 }: CompanyDashboardProps) => {
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("Dashboard");
+  const [selectedLedgerAccountId, setSelectedLedgerAccountId] = useState("");
   const [dashboard, setDashboard] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -339,6 +344,22 @@ const CompanyDashboard = ({
               </div>
             </>
           
+) : activeSection === "Accounts" &&
+  sectionPermissions.Accounts.includes(currentUser.role) ? (
+  <Accounts
+    currentUserId={currentUser.id}
+    userRole={currentUser.role}
+    onOpenLedger={(accountId) => {
+      setSelectedLedgerAccountId(accountId);
+      setActiveSection("Ledger");
+    }}
+  />
+) : activeSection === "Ledger" &&
+  sectionPermissions.Ledger.includes(currentUser.role) ? (
+  <Ledger
+    currentUserId={currentUser.id}
+    initialAccountId={selectedLedgerAccountId}
+  />
 ) : activeSection === "Organizations" &&
   sectionPermissions.Organizations.includes(currentUser.role) ? (
   <Organization

@@ -7,7 +7,8 @@
   "dev": "tsx watch src/server.ts",
   "build": "tsc -p tsconfig.json",
   "start": "node dist/server.js",
-  "test": "tsx --test tests/*.test.ts"
+  "test": "tsx --test tests/*.test.ts",
+  "generate-keys": "tsx src/scripts/generateRsaKeys.ts"
 },
   "dependencies": {
     "bcrypt": "^6.0.0",

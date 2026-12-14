@@ -112,16 +112,8 @@ const Login = ({
             {onNavigateToRegister ? (
               <button
                 type="button"
+                className="register-link-button"
                 onClick={onNavigateToRegister}
-                style={{
-                  background: "none",
-                  border: "none",
-                  color: "#2467bd",
-                  fontWeight: 600,
-                  cursor: "pointer",
-                  padding: 0,
-                  fontSize: "inherit",
-                }}
               >
                 {" "}Create Account
               </button>
