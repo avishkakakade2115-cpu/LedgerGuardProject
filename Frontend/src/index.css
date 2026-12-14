@@ -1,43 +1,152 @@
 :root {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+  /* Typography */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
     "Segoe UI", sans-serif;
-  color: #172033;
-  background: #f5f7fb;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+
+  /* Brand & Action Palette — LedgerGuard Pro */
+  --color-brand-950: #101b33;
+  --color-brand-900: #172744;
+  --color-brand-800: #203a5f;
+  --color-brand-700: #28527a;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-soft: #eff6ff;
+  --color-primary-border: #bfdbfe;
+  --color-accent: #14b8a6;
+  --color-accent-soft: #f0fdfa;
+  --gradient-primary: linear-gradient(180deg, #4f86f7 0%, #2563eb 46%, #1d4ed8 100%);
+  --gradient-primary-hover: linear-gradient(180deg, #3b74ef 0%, #1e40af 100%);
+  --gradient-banner:
+    radial-gradient(ellipse 58% 150% at 100% -20%, rgba(20, 184, 166, 0.2), transparent 54%),
+    radial-gradient(ellipse 42% 120% at 0% 130%, rgba(37, 99, 235, 0.1), transparent 50%),
+    linear-gradient(135deg, #ffffff 0%, #f3f7ff 100%);
+  --accent-rail: linear-gradient(180deg, #4f86f7 0%, var(--color-accent) 100%);
+  --shadow-primary: 0 8px 18px rgba(37, 99, 235, 0.22);
+
+  /* Neutrals */
+  --color-page: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f8fafc;
+  --color-surface-subtle: #f1f5f9;
+  --color-border: #e5eaf2;
+  --color-border-strong: #cbd5e1;
+  --color-text: #172033;
+  --color-text-secondary: #334155;
+  --color-text-muted: #52627a;
+  --color-text-subtle: #64748b;
+
+  /* Semantic Status */
+  --color-success: #16845b;
+  --color-success-soft: #ecfdf5;
+  --color-success-border: #a7f3d0;
+  --color-warning: #b7791f;
+  --color-warning-soft: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-danger: #dc4c4c;
+  --color-danger-soft: #fef2f2;
+  --color-danger-border: #fecaca;
+  --color-info: #3478c8;
+  --color-info-soft: #eff6ff;
+  --color-info-border: #bfdbfe;
+
+  /* Spacing (4/8px rhythm) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(16, 27, 51, 0.04);
+  --shadow-sm: 0 2px 8px rgba(16, 27, 51, 0.05);
+  --shadow-md: 0 8px 24px rgba(16, 27, 51, 0.07);
+  --shadow-lg: 0 16px 36px rgba(16, 27, 51, 0.12);
+
+  /* Focus & Motion */
+  --focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.16);
+  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --transition-base: 200ms cubic-bezier(0.2, 0, 0, 1);
+
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  background: var(--color-page);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  margin: 0;
 }
 
 body {
   min-width: 320px;
   min-height: 100vh;
-  margin: 0;
+  background:
+    radial-gradient(ellipse 70% 42% at 100% -8%, rgba(37, 99, 235, 0.09), transparent 52%),
+    radial-gradient(ellipse 55% 36% at 0% 100%, rgba(20, 184, 166, 0.07), transparent 48%),
+    var(--color-page);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  line-height: 1.5;
 }
 
-.app {
-  display: grid;
-  min-height: 100vh;
-  align-content: center;
-  justify-items: center;
-  gap: 0.75rem;
-  padding: 2rem;
-  text-align: center;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
 }
 
-.app h1,
-.app p {
-  margin: 0;
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-.app h1 {
-  font-size: clamp(2rem, 5vw, 3rem);
+button {
+  -webkit-tap-highlight-color: transparent;
 }
 
-.app p {
-  color: #5b6578;
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(37, 99, 235, 0.16);
+  color: var(--color-brand-950);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
