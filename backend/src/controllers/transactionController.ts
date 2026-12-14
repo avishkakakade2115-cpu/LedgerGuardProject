@@ -178,7 +178,7 @@ export const getTransactions = async (
 
     const [transactions, total] = await Promise.all([
       TransactionModel.find(filter)
-        .sort({ createdAt: options.sortOrder })
+        .sort({ createdAt: options.sortOrder, _id: options.sortOrder })
         .skip(options.skip)
         .limit(options.limit)
         .lean(),
@@ -284,7 +284,7 @@ export const getAccountTransactions = async (
 
     const [transactions, total] = await Promise.all([
       TransactionModel.find(filter)
-        .sort({ createdAt: options.sortOrder })
+        .sort({ createdAt: options.sortOrder, _id: options.sortOrder })
         .skip(options.skip)
         .limit(options.limit)
         .lean(),

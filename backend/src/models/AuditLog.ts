@@ -1,11 +1,21 @@
 
 import { Schema } from "mongoose";
 
+export const AUDIT_ACTIONS = [
+  "ACCOUNT_CREATED",
+  "MONEY_CREDITED",
+  "MONEY_DEBITED",
+  "TRANSACTION_REVERSED",
+] as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+export type AuditTargetType = "account" | "transaction";
+
 export interface IAuditLog {
   organizationId: string;
   userId: string;
-  action: string;
-  targetType: "account" | "transaction";
+  action: AuditAction | string;
+  targetType: AuditTargetType;
   targetId: string;
   description: string;
   metadata?: Record<string, unknown>;
@@ -18,14 +28,12 @@ export const auditLogSchema = new Schema<IAuditLog>(
       type: String,
       required: true,
       immutable: true,
-      index: true,
     },
 
     userId: {
       type: String,
       required: true,
       immutable: true,
-      index: true,
     },
 
     action: {
@@ -46,7 +54,6 @@ export const auditLogSchema = new Schema<IAuditLog>(
       type: String,
       required: true,
       immutable: true,
-      index: true,
     },
 
     description: {
@@ -68,5 +75,19 @@ export const auditLogSchema = new Schema<IAuditLog>(
   }
 );
 
-auditLogSchema.index({ organizationId: 1, createdAt: -1 });
-auditLogSchema.index({ targetType: 1, targetId: 1, createdAt: -1 });
+auditLogSchema.index({ organizationId: 1, createdAt: -1, _id: -1 });
+auditLogSchema.index({ organizationId: 1, action: 1, createdAt: -1, _id: -1 });
+auditLogSchema.index({ organizationId: 1, userId: 1, createdAt: -1, _id: -1 });
+auditLogSchema.index({ targetType: 1, targetId: 1, createdAt: -1, _id: -1 });
+
+// Application-level append-only safeguard (defense-in-depth alongside DB RBAC).
+const rejectAuditMutation = function () {
+  throw new Error("Audit log records are immutable and cannot be modified or deleted");
+};
+
+auditLogSchema.pre("updateOne", rejectAuditMutation);
+auditLogSchema.pre("updateMany", rejectAuditMutation);
+auditLogSchema.pre("findOneAndUpdate", rejectAuditMutation);
+auditLogSchema.pre("deleteOne", rejectAuditMutation);
+auditLogSchema.pre("deleteMany", rejectAuditMutation);
+auditLogSchema.pre("findOneAndDelete", rejectAuditMutation);

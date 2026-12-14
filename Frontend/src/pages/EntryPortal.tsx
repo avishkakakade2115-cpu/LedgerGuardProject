@@ -3,7 +3,11 @@ import "../styles/entryPortal.css";
 import Login from "./Login";
 import OrganizationRegistration from "./OrganizationRegistration";
 import CompanyDashboard from "./CompanyDashboard";
-import { getCurrentUser, logoutUser } from "../services/api";
+import {
+  getCurrentUser,
+  logoutUser,
+  setUnauthorizedHandler,
+} from "../services/api";
 
 type PortalChoice =
   | "company-existing"
@@ -56,6 +60,18 @@ function EntryPortal() {
     };
   }, []);
 
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setIsAuthenticated(false);
+      setChoice(null);
+      setAuthError("Your session has expired. Please log in again.");
+    });
+
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, []);
+
   const goBack = () => {
     setChoice(null);
     setAuthError("");
@@ -64,23 +80,9 @@ function EntryPortal() {
   if (isVerifyingAuth) {
     return (
       <div className="entry-page">
-        <div
-          className="entry-container"
-          style={{ textAlign: "center", padding: "80px 20px" }}
-        >
-          <div
-            style={{
-              fontSize: "28px",
-              fontWeight: "bold",
-              color: "#173b72",
-              marginBottom: "12px",
-            }}
-          >
-            LedgerGuard
-          </div>
-          <p style={{ color: "#7b8494", fontSize: "16px" }}>
-            Verifying your session...
-          </p>
+        <div className="entry-container entry-verifying">
+          <div className="entry-verifying-title">LedgerGuard</div>
+          <p>Verifying your session...</p>
         </div>
       </div>
     );
@@ -139,19 +141,7 @@ function EntryPortal() {
         </header>
 
         {authError && (
-          <div
-            style={{
-              maxWidth: "500px",
-              margin: "0 auto 20px",
-              padding: "12px 16px",
-              background: "#fef2f2",
-              border: "1px solid #f87171",
-              borderRadius: "8px",
-              color: "#b91c1c",
-              textAlign: "center",
-              fontSize: "14px",
-            }}
-          >
+          <div className="entry-auth-error" role="alert">
             {authError}
           </div>
         )}

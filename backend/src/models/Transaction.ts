@@ -42,7 +42,6 @@ const transactionSchema = new Schema<ITransaction>(
       type: Schema.Types.ObjectId,
       ref: "Account",
       required: [true, "Account ID is required"],
-      index: true,
     },
 
     amountPaise: {
@@ -72,7 +71,6 @@ const transactionSchema = new Schema<ITransaction>(
     reversalOf: {
       type: Schema.Types.ObjectId,
       ref: "Transaction",
-      index: true,
     },
 
     reversedBy: {
@@ -104,5 +102,8 @@ transactionSchema.index(
   { reversalOf: 1 },
   { unique: true, sparse: true }
 );
+transactionSchema.index({ accountId: 1, createdAt: -1, _id: -1 });
+transactionSchema.index({ accountId: 1, status: 1, createdAt: 1, _id: 1 });
+transactionSchema.index({ type: 1, status: 1, createdAt: -1, _id: -1 });
 
 export { transactionSchema };

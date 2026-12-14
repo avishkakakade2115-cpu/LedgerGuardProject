@@ -23,6 +23,16 @@ const menuItems: MenuItem[] = [
     allowedRoles: ["owner", "admin", "member"],
   },
   {
+    name: "Accounts",
+    icon: "◈",
+    allowedRoles: ["owner", "admin", "member"],
+  },
+  {
+    name: "Ledger",
+    icon: "⇄",
+    allowedRoles: ["owner", "admin", "member"],
+  },
+  {
     name: "Organizations",
     icon: "▣",
     allowedRoles: ["owner", "admin", "member"],

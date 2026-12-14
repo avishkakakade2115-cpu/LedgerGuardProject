@@ -1,187 +1,303 @@
-import type { DashboardResponse } from "../services/api";
+import { useCallback, useEffect, useState } from "react";
+import {
+  formatPaiseToInr,
+  getAccounts,
+  getTransactionSummary,
+  type Account,
+  type DashboardResponse,
+  type TransactionSummaryResponse,
+} from "../services/api";
 import "../styles/analytics.css";
 
 type AnalyticsProps = {
   statistics?: DashboardResponse["statistics"];
 };
 
+const toIsoDate = (date: Date): string => date.toISOString().slice(0, 10);
+
 const Analytics = ({ statistics }: AnalyticsProps) => {
-  if (!statistics) {
-    return (
-      <div className="analytics-page">
-        <div className="analytics-empty">
-          <h2>Analytics data unavailable</h2>
-          <p>User statistics could not be retrieved from the dashboard API.</p>
-        </div>
-      </div>
-    );
-  }
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [summary, setSummary] = useState<TransactionSummaryResponse | null>(
+    null
+  );
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  const { totalUsers, activeUsers, inactiveUsers } = statistics;
+  const loadAnalytics = useCallback(async () => {
+    if (startDate && endDate && startDate > endDate) {
+      setErrorMessage("Start date cannot be after end date.");
+      setLoading(false);
+      return;
+    }
 
-  const activePercentage =
-    totalUsers > 0 ? (activeUsers / totalUsers) * 100 : 0;
+    try {
+      setLoading(true);
+      setErrorMessage("");
+      const [summaryRes, accountsRes] = await Promise.all([
+        getTransactionSummary({
+          ...(startDate ? { startDate } : {}),
+          ...(endDate ? { endDate } : {}),
+        }),
+        getAccounts(),
+      ]);
+      setSummary(summaryRes);
+      setAccounts(accountsRes.data);
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : "Failed to load analytics."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [endDate, startDate]);
 
-  const inactivePercentage =
-    totalUsers > 0 ? (inactiveUsers / totalUsers) * 100 : 0;
+  useEffect(() => {
+    void loadAnalytics();
+  }, [loadAnalytics]);
 
-  const maximumUsers = Math.max(activeUsers, inactiveUsers, 1);
+  const applyLastDays = (days: number) => {
+    const end = new Date();
+    const start = new Date();
+    start.setUTCDate(end.getUTCDate() - (days - 1));
+    setStartDate(toIsoDate(start));
+    setEndDate(toIsoDate(end));
+  };
+
+  const maxDailyPaise = Math.max(
+    1,
+    ...(summary?.dailySeries.flatMap((d) => [d.creditsPaise, d.debitsPaise]) ?? [
+      1,
+    ])
+  );
+
+  const maxAccountBalance = Math.max(
+    1,
+    ...accounts.map((acc) => acc.balancePaise)
+  );
 
   return (
     <div className="analytics-page">
       <div className="analytics-header">
         <div>
-          <p className="analytics-eyebrow">ORGANIZATION INSIGHTS</p>
+          <p className="analytics-eyebrow">FINANCIAL & ORGANIZATION INSIGHTS</p>
           <h1>Analytics Overview</h1>
-          <p>Understand your organization's user statistics and distribution.</p>
+          <p>
+            Real-time credits, debits, transaction volume, and account balance
+            metrics from the LedgerGuard reporting API.
+          </p>
         </div>
 
         <span className="analytics-live-label">
           <span />
-          Dashboard Data
+          Live Reporting API
         </span>
       </div>
 
-      <div className="analytics-stat-grid">
-        <article className="analytics-stat-card">
-          <span className="analytics-stat-icon total">♙</span>
-          <p>Total Users</p>
-          <h2>{totalUsers}</h2>
-          <span className="analytics-stat-caption">
-            Registered organization users
-          </span>
-        </article>
+      <section className="analytics-filter-bar">
+        <div className="analytics-filter-inputs">
+          <label>
+            <span>Start Date</span>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+            />
+          </label>
+          <label>
+            <span>End Date</span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+            />
+          </label>
+        </div>
 
-        <article className="analytics-stat-card">
-          <span className="analytics-stat-icon active">✓</span>
-          <p>Active Users</p>
-          <h2>{activeUsers}</h2>
-          <span className="analytics-stat-caption">
-            {activePercentage.toFixed(1)}% of total users
-          </span>
-        </article>
+        <div className="analytics-preset-btns">
+          <button type="button" onClick={() => applyLastDays(7)}>
+            Last 7 Days
+          </button>
+          <button type="button" onClick={() => applyLastDays(30)}>
+            Last 30 Days
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setStartDate("");
+              setEndDate("");
+            }}
+          >
+            All Time
+          </button>
+        </div>
+      </section>
 
-        <article className="analytics-stat-card">
-          <span className="analytics-stat-icon inactive">!</span>
-          <p>Inactive Users</p>
-          <h2>{inactiveUsers}</h2>
-          <span className="analytics-stat-caption">
-            {inactivePercentage.toFixed(1)}% of total users
-          </span>
-        </article>
-      </div>
+      {errorMessage && (
+        <div role="alert" className="analytics-error-banner">
+          {errorMessage}
+        </div>
+      )}
 
-      <div className="analytics-chart-grid">
-        {/* Horizontal comparison chart */}
-        <section className="analytics-chart-card">
-          <div className="analytics-chart-heading">
-            <div>
-              <h2>User Comparison</h2>
-              <p>Active users compared with inactive users</p>
-            </div>
-            <span className="analytics-chart-tag">Horizontal Bar</span>
+      {loading ? (
+        <div className="analytics-empty">
+          <p>Loading financial analytics...</p>
+        </div>
+      ) : !summary ? (
+        <div className="analytics-empty">
+          <h2>Analytics unavailable</h2>
+          <p>Unable to retrieve financial summaries.</p>
+        </div>
+      ) : (
+        <>
+          <div className="analytics-stat-grid analytics-stat-grid-4">
+            <article className="analytics-stat-card">
+              <span className="analytics-stat-icon active">+</span>
+              <p>Total Credits</p>
+              <h2>{formatPaiseToInr(summary.totalCreditsPaise)}</h2>
+              <span className="analytics-stat-caption">
+                Settled credit volume
+              </span>
+            </article>
+
+            <article className="analytics-stat-card">
+              <span className="analytics-stat-icon inactive">-</span>
+              <p>Total Debits</p>
+              <h2>{formatPaiseToInr(summary.totalDebitsPaise)}</h2>
+              <span className="analytics-stat-caption">
+                Settled debit volume
+              </span>
+            </article>
+
+            <article className="analytics-stat-card">
+              <span className="analytics-stat-icon total">₹</span>
+              <p>Net Flow</p>
+              <h2>{formatPaiseToInr(summary.netAmountPaise)}</h2>
+              <span className="analytics-stat-caption">
+                Credits minus debits in period
+              </span>
+            </article>
+
+            <article className="analytics-stat-card">
+              <span className="analytics-stat-icon total">⇄</span>
+              <p>Transaction Volume</p>
+              <h2>{summary.totalTransactions}</h2>
+              <span className="analytics-stat-caption">
+                {summary.completedTransactions} completed •{" "}
+                {summary.reversedTransactions} reversed •{" "}
+                {summary.failedTransactions} failed
+              </span>
+            </article>
           </div>
 
-          <div className="analytics-chart-visual analytics-horizontal-visual">
-            <div className="analytics-bar-chart">
-              <div className="analytics-bar-item">
-                <div className="analytics-static-bar-heading">
-                  <span>Active Users</span>
-                  <strong>{activeUsers}</strong>
+          <div className="analytics-chart-grid">
+            <section className="analytics-chart-card">
+              <div className="analytics-chart-heading">
+                <div>
+                  <h2>Credits & Debits Over Time</h2>
+                  <p>Daily UTC settled ledger inflows and outflows</p>
                 </div>
-                <div className="analytics-bar-track analytics-rotating-track">
-                  <div
-                    className="analytics-bar-fill active-bar"
-                    style={{
-                      width: `${(activeUsers / maximumUsers) * 100}%`,
-                    }}
-                  />
-                </div>
+                <span className="analytics-chart-tag">
+                  {summary.dailySeries.length} days
+                </span>
               </div>
 
-              <div className="analytics-bar-item">
-                <div className="analytics-static-bar-heading">
-                  <span>Inactive Users</span>
-                  <strong>{inactiveUsers}</strong>
+              {summary.dailySeries.length === 0 ? (
+                <p className="analytics-no-data">
+                  No settled transactions in the selected date range.
+                </p>
+              ) : (
+                <div className="analytics-series-list">
+                  {summary.dailySeries.map((day) => (
+                    <div key={day.date} className="analytics-series-row">
+                      <div className="analytics-series-meta">
+                        <strong>{day.date}</strong>
+                        <span>{day.transactionCount} tx</span>
+                      </div>
+                      <div className="analytics-series-bars">
+                        <div className="analytics-series-bar-line">
+                          <span className="analytics-series-label">Cr</span>
+                          <div className="analytics-bar-track">
+                            <div
+                              className="analytics-bar-fill active-bar"
+                              style={{
+                                width: `${(day.creditsPaise / maxDailyPaise) * 100}%`,
+                              }}
+                            />
+                          </div>
+                          <strong>{formatPaiseToInr(day.creditsPaise)}</strong>
+                        </div>
+                        <div className="analytics-series-bar-line">
+                          <span className="analytics-series-label">Db</span>
+                          <div className="analytics-bar-track">
+                            <div
+                              className="analytics-bar-fill inactive-bar"
+                              style={{
+                                width: `${(day.debitsPaise / maxDailyPaise) * 100}%`,
+                              }}
+                            />
+                          </div>
+                          <strong>{formatPaiseToInr(day.debitsPaise)}</strong>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div className="analytics-bar-track analytics-rotating-track">
-                  <div
-                    className="analytics-bar-fill inactive-bar"
-                    style={{
-                      width: `${(inactiveUsers / maximumUsers) * 100}%`,
-                    }}
-                  />
+              )}
+            </section>
+
+            <section className="analytics-chart-card">
+              <div className="analytics-chart-heading">
+                <div>
+                  <h2>Account Balances</h2>
+                  <p>Current balances across accessible organization accounts</p>
                 </div>
+                <span className="analytics-chart-tag">
+                  {accounts.length} accounts
+                </span>
               </div>
-            </div>
+
+              {accounts.length === 0 ? (
+                <p className="analytics-no-data">
+                  No accounts created in this organization yet.
+                </p>
+              ) : (
+                <div className="analytics-bar-chart">
+                  {accounts.map((acc) => (
+                    <div key={acc._id} className="analytics-bar-item">
+                      <div className="analytics-static-bar-heading">
+                        <span>
+                          {acc.accountNumber} ({acc.status})
+                        </span>
+                        <strong>{formatPaiseToInr(acc.balancePaise)}</strong>
+                      </div>
+                      <div className="analytics-bar-track">
+                        <div
+                          className="analytics-bar-fill active-bar"
+                          style={{
+                            width: `${(acc.balancePaise / maxAccountBalance) * 100}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {statistics && (
+                <div className="analytics-user-footer">
+                  <span>Organization Users:</span>
+                  <strong>
+                    {statistics.totalUsers} total ({statistics.activeUsers}{" "}
+                    active, {statistics.inactiveUsers} inactive)
+                  </strong>
+                </div>
+              )}
+            </section>
           </div>
-
-          <p className="analytics-hover-hint">
-            Hover over the bars to see the 3D rotation
-          </p>
-        </section>
-
-        {/* Vertical 3D bar chart */}
-        <section className="analytics-chart-card">
-          <div className="analytics-chart-heading">
-            <div>
-              <h2>User Activity</h2>
-              <p>Vertical comparison of user activity</p>
-            </div>
-            <span className="analytics-chart-tag">3D Bar Chart</span>
-          </div>
-
-          <div className="analytics-chart-visual analytics-vertical-visual">
-            <div className="analytics-vertical-chart">
-              <div className="analytics-vertical-column">
-                <strong className="analytics-vertical-value">
-                  {activeUsers}
-                </strong>
-
-                <div className="analytics-vertical-bar-area">
-                  <div
-                    className="analytics-vertical-bar analytics-vertical-active"
-                    style={{
-                      height: `${(activeUsers / maximumUsers) * 100}%`,
-                    }}
-                  />
-                </div>
-
-                <span className="analytics-vertical-label">Active</span>
-              </div>
-
-              <div className="analytics-vertical-column">
-                <strong className="analytics-vertical-value">
-                  {inactiveUsers}
-                </strong>
-
-                <div className="analytics-vertical-bar-area">
-                  <div
-                    className="analytics-vertical-bar analytics-vertical-inactive"
-                    style={{
-                      height: `${(inactiveUsers / maximumUsers) * 100}%`,
-                    }}
-                  />
-                </div>
-
-                <span className="analytics-vertical-label">Inactive</span>
-              </div>
-            </div>
-          </div>
-
-          <p className="analytics-hover-hint">
-            Hover over the bars to see the 3D rotation
-          </p>
-        </section>
-      </div>
-
-      <div className="analytics-information">
-        <span className="analytics-information-icon">i</span>
-        <p>
-          Statistics are retrieved from your organization's dashboard API.
-          Historical activity data is not currently available.
-        </p>
-      </div>
+        </>
+      )}
     </div>
   );
 };

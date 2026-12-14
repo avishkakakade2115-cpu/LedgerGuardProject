@@ -1,16 +1,21 @@
 
 import { Request, Response } from "express";
-import { Types } from "mongoose";
+import { ClientSession, Types } from "mongoose";
 import { randomBytes } from "crypto";
 
-import { getTenantAccountModel } from "../services/tenantModelRegistry.js";
-import { createAuditLog } from "../services/auditLogService.js";
+import {
+  getTenantAccountModel,
+  getTenantAuditLogModel,
+} from "../services/tenantModelRegistry.js";
+import { buildAuditLogPayload } from "../services/auditLogService.js";
 
 // POST /api/accounts
 export const createAccount = async (
   req: Request,
   res: Response
 ): Promise<void> => {
+  let session: ClientSession | undefined;
+
   try {
     if (!req.user) {
       res.status(401).json({
@@ -23,35 +28,63 @@ export const createAccount = async (
     const AccountModel = await getTenantAccountModel(
       req.user.organizationId
     );
+    const AuditLogModel = await getTenantAuditLogModel(
+      req.user.organizationId
+    );
+
+    if (AccountModel.db !== AuditLogModel.db) {
+      throw new Error(
+        "Account and AuditLog models use different database connections"
+      );
+    }
+
+    await Promise.all([AccountModel.init(), AuditLogModel.init()]);
 
     // Generate a unique account number.
     const accountNumber =
       "LG" + randomBytes(8).toString("hex").toUpperCase();
 
-    const account = await AccountModel.create({
-      userId: new Types.ObjectId(req.user.userId),
-      accountNumber,
-      balancePaise: 0,
-      currency: "INR",
-      status: "active",
+    const mongoSession = await AccountModel.db.startSession();
+    session = mongoSession;
+
+    let createdAccount: unknown = null;
+
+    await mongoSession.withTransaction(async () => {
+      const account = new AccountModel({
+        userId: new Types.ObjectId(req.user!.userId),
+        accountNumber,
+        balancePaise: 0,
+        currency: "INR",
+        status: "active",
+      });
+
+      await account.save({ session: mongoSession });
+
+      await AuditLogModel.create(
+        [
+          buildAuditLogPayload({
+            organizationId: req.user!.organizationId,
+            userId: req.user!.userId,
+            action: "ACCOUNT_CREATED",
+            targetType: "account",
+            targetId: account._id.toString(),
+            description: "New account created successfully",
+            metadata: {
+              accountNumber: account.accountNumber,
+              currency: account.currency,
+            },
+          }),
+        ],
+        { session: mongoSession }
+      );
+
+      createdAccount = account.toObject();
     });
-    await createAuditLog({
-  organizationId: req.user.organizationId,
-  userId: req.user.userId,
-  action: "ACCOUNT_CREATED",
-  targetType: "account",
-  targetId: account._id.toString(),
-  description: "New account created successfully",
-  metadata: {
-    accountNumber: account.accountNumber,
-    currency: account.currency,
-  },
-});
 
     res.status(201).json({
       success: true,
       message: "Account created successfully",
-      data: account,
+      data: createdAccount,
     });
   } catch (error) {
     console.error("Create account error:", error);
@@ -60,6 +93,14 @@ export const createAccount = async (
       success: false,
       message: "Failed to create account",
     });
+  } finally {
+    if (session) {
+      try {
+        await session.endSession();
+      } catch (cleanupError) {
+        console.error("Account session cleanup failed:", cleanupError);
+      }
+    }
   }
 };
 

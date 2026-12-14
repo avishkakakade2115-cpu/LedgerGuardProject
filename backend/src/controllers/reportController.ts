@@ -1,70 +1,57 @@
-
 import { Request, Response } from "express";
-
+import { Types } from "mongoose";
 import {
+  assertAccountAccess,
   getAccountSummary,
   getTransactionSummary,
   getFilteredTransactions,
   getAccountStatement,
+  ReportServiceError,
+  type DateRange,
 } from "../services/reportService.js";
+import type {
+  TransactionStatus,
+  TransactionType,
+} from "../models/Transaction.js";
 
-import { getTenantAccountModel } from "../services/tenantModelRegistry.js";
-
-/**
- * Checks whether a user has access to an account.
- */
-const hasAccountAccess = async (
-  organizationId: string,
-  accountId: string,
-  userId: string,
-  role: string
-): Promise<boolean> => {
-  const AccountModel =
-    await getTenantAccountModel(organizationId);
-
-  const account = await AccountModel.findById(accountId).lean();
-
-  if (!account) {
-    return false;
-  }
-
-  if (role !== "member") {
-    return true;
-  }
-
-  return account.userId.toString() === userId;
-};
-
-/**
- * Parses and validates date filters.
- */
-const getDateRange = (req: Request) => {
+const parseDateRange = (req: Request): DateRange => {
   const start = req.query.startDate;
   const end = req.query.endDate;
 
+  if (start !== undefined && typeof start !== "string") {
+    throw new ReportServiceError("Invalid date range", 400);
+  }
+  if (end !== undefined && typeof end !== "string") {
+    throw new ReportServiceError("Invalid date range", 400);
+  }
+
   const startDate =
-    typeof start === "string" ? new Date(start) : undefined;
+    typeof start === "string" && start.trim()
+      ? new Date(start.trim())
+      : undefined;
 
   const endDate =
-    typeof end === "string" ? new Date(end) : undefined;
+    typeof end === "string" && end.trim()
+      ? new Date(end.trim())
+      : undefined;
 
   if (
-    (startDate && isNaN(startDate.getTime())) ||
-    (endDate && isNaN(endDate.getTime()))
+    (startDate && Number.isNaN(startDate.getTime())) ||
+    (endDate && Number.isNaN(endDate.getTime()))
   ) {
-    throw new Error("Invalid date range");
+    throw new ReportServiceError("Invalid date range", 400);
   }
 
   if (
     endDate &&
     typeof end === "string" &&
-    /^\d{4}-\d{2}-\d{2}$/.test(end)
+    /^\d{4}-\d{2}-\d{2}$/.test(end.trim())
   ) {
     endDate.setUTCHours(23, 59, 59, 999);
   }
 
   if (startDate && endDate && startDate > endDate) {
-    throw new Error("Start date cannot be after end date");
+    throw new ReportServiceError("Start date cannot be after end date", 400);
   }
 
   return {
@@ -73,186 +60,274 @@ const getDateRange = (req: Request) => {
   };
 };
 
-/**
- * 1. Get account summary.
- */
-export const accountSummary = async (
+const parsePagination = (
   req: Request,
-  res: Response
-) => {
-  try {
-    if (!req.user) {
-      return res.status(401).json({
-        message: "Unauthorized",
-      });
-    }
+  defaultLimit: number,
+  maxLimit: number
+): { page: number; limit: number } => {
+  const rawPage = req.query.page;
+  const rawLimit = req.query.limit;
 
-    const accountId = req.params.accountId;
+  const page =
+    rawPage === undefined
+      ? 1
+      : typeof rawPage === "string" && /^\d+$/.test(rawPage.trim())
+        ? Number(rawPage.trim())
+        : NaN;
 
-    if (typeof accountId !== "string") {
-      return res.status(400).json({
-        message: "Invalid account ID",
-      });
-    }
+  const limit =
+    rawLimit === undefined
+      ? defaultLimit
+      : typeof rawLimit === "string" && /^\d+$/.test(rawLimit.trim())
+        ? Number(rawLimit.trim())
+        : NaN;
 
-    const allowed = await hasAccountAccess(
-      req.user.organizationId,
-      accountId,
-      req.user.userId,
-      req.user.role
+  if (
+    !Number.isSafeInteger(page) ||
+    page < 1 ||
+    !Number.isSafeInteger(limit) ||
+    limit < 1 ||
+    limit > maxLimit
+  ) {
+    throw new ReportServiceError(
+      `Page must be positive and limit must be between 1 and ${maxLimit}`,
+      400
     );
-
-    if (!allowed) {
-      return res.status(404).json({
-        message: "Account not found",
-      });
-    }
-
-    const data = await getAccountSummary(
-      req.user.organizationId,
-      accountId
-    );
-
-    return res.status(200).json(data);
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Server error";
-
-    return res.status(
-      message.includes("not found") ? 404 : 400
-    ).json({ message });
   }
+
+  return { page, limit };
 };
 
-/**
- * 2. Get transaction summary.
- * Members see only their own account transactions.
- */
-export const transactionSummary = async (
-  req: Request,
-  res: Response
-) => {
-  try {
-    if (!req.user) {
-      return res.status(401).json({
-        message: "Unauthorized",
-      });
-    }
-
-    const dateRange = getDateRange(req);
-
-    const data = await getTransactionSummary(
-      req.user.organizationId,
-      dateRange,
-      req.user.role === "member"
-        ? req.user.userId
-        : undefined
-    );
-
-    return res.status(200).json(data);
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Server error";
-
-    return res.status(400).json({ message });
+const parseOptionalType = (raw: unknown): TransactionType | undefined => {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string" || (raw !== "credit" && raw !== "debit")) {
+    throw new ReportServiceError("Type must be credit or debit", 400);
   }
+  return raw;
 };
 
-/**
- * 3. Get filtered transaction report.
- * Members can only access their own accounts.
- */
-export const transactionReport = async (
-  req: Request,
-  res: Response
-) => {
-  try {
-    if (!req.user) {
-      return res.status(401).json({
-        message: "Unauthorized",
-      });
-    }
+const parseOptionalStatus = (raw: unknown): TransactionStatus | undefined => {
+  if (raw === undefined) return undefined;
+  if (
+    typeof raw !== "string" ||
+    !["pending", "completed", "failed", "reversed"].includes(raw)
+  ) {
+    throw new ReportServiceError("Invalid transaction status", 400);
+  }
+  return raw as TransactionStatus;
+};
 
-    const dateRange = getDateRange(req);
+const parseOptionalAccountId = (raw: unknown): string | undefined => {
+  if (raw === undefined) return undefined;
+  if (typeof raw !== "string" || !Types.ObjectId.isValid(raw.trim())) {
+    throw new ReportServiceError("Invalid account ID", 400);
+  }
+  return raw.trim();
+};
 
-    const accountId =
-      typeof req.query.accountId === "string"
-        ? req.query.accountId
-        : undefined;
-
-    const data = await getFilteredTransactions(
-      req.user.organizationId,
-      dateRange,
-      accountId,
-      req.user.role === "member"
-        ? req.user.userId
-        : undefined
-    );
-
-    return res.status(200).json({
-      count: data.length,
-      transactions: data,
+const handleReportError = (res: Response, error: unknown) => {
+  if (error instanceof ReportServiceError) {
+    return res.status(error.statusCode).json({
+      success: false,
+      message: error.message,
     });
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Server error";
-
-    return res.status(
-      message.includes("not found") ? 404 : 400
-    ).json({ message });
   }
+
+  console.error("Report error:", error);
+  return res.status(500).json({
+    success: false,
+    message: "Failed to generate report",
+  });
 };
 
-/**
- * 4. Generate account statement.
- */
-export const accountStatement = async (
-  req: Request,
-  res: Response
+export interface ReportControllerDeps {
+  assertAccountAccess: typeof assertAccountAccess;
+  getAccountSummary: typeof getAccountSummary;
+  getTransactionSummary: typeof getTransactionSummary;
+  getFilteredTransactions: typeof getFilteredTransactions;
+  getAccountStatement: typeof getAccountStatement;
+}
+
+const defaultControllerDeps: ReportControllerDeps = {
+  assertAccountAccess,
+  getAccountSummary,
+  getTransactionSummary,
+  getFilteredTransactions,
+  getAccountStatement,
+};
+
+export const createReportHandlers = (
+  deps: ReportControllerDeps = defaultControllerDeps
 ) => {
-  try {
-    if (!req.user) {
-      return res.status(401).json({
-        message: "Unauthorized",
-      });
+  /**
+   * 1. Get account summary.
+   */
+  const accountSummary = async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+      }
+
+      const accountId = req.params.accountId;
+      if (typeof accountId !== "string" || !Types.ObjectId.isValid(accountId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid account ID",
+        });
+      }
+
+      await deps.assertAccountAccess(
+        req.user.organizationId,
+        accountId,
+        req.user.userId,
+        req.user.role
+      );
+
+      const dateRange = parseDateRange(req);
+
+      const data = await deps.getAccountSummary(
+        req.user.organizationId,
+        accountId,
+        dateRange
+      );
+
+      return res.status(200).json(data);
+    } catch (error) {
+      return handleReportError(res, error);
     }
+  };
 
-    const accountId = req.params.accountId;
+  /**
+   * 2. Get transaction summary.
+   * Members see only their own account transactions.
+   */
+  const transactionSummary = async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+      }
 
-    if (typeof accountId !== "string") {
-      return res.status(400).json({
-        message: "Invalid account ID",
+      const dateRange = parseDateRange(req);
+      const accountId = parseOptionalAccountId(req.query.accountId);
+      const type = parseOptionalType(req.query.type);
+      const status = parseOptionalStatus(req.query.status);
+
+      const data = await deps.getTransactionSummary(req.user.organizationId, {
+        dateRange,
+        ...(accountId !== undefined && { accountId }),
+        ...(type !== undefined && { type }),
+        ...(status !== undefined && { status }),
+        ...(req.user.role === "member" && { userId: req.user.userId }),
       });
+
+      return res.status(200).json(data);
+    } catch (error) {
+      return handleReportError(res, error);
     }
+  };
 
-    const allowed = await hasAccountAccess(
-      req.user.organizationId,
-      accountId,
-      req.user.userId,
-      req.user.role
-    );
+  /**
+   * 3. Get filtered transaction report (paginated).
+   * Members can only access their own accounts.
+   */
+  const transactionReport = async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+      }
 
-    if (!allowed) {
-      return res.status(404).json({
-        message: "Account not found",
+      const dateRange = parseDateRange(req);
+      const { page, limit } = parsePagination(req, 20, 100);
+      const accountId = parseOptionalAccountId(req.query.accountId);
+      const type = parseOptionalType(req.query.type);
+      const status = parseOptionalStatus(req.query.status);
+
+      const result = await deps.getFilteredTransactions(
+        req.user.organizationId,
+        {
+          dateRange,
+          ...(accountId !== undefined && { accountId }),
+          ...(type !== undefined && { type }),
+          ...(status !== undefined && { status }),
+          page,
+          limit,
+          ...(req.user.role === "member" && { userId: req.user.userId }),
+        }
+      );
+
+      return res.status(200).json({
+        success: true,
+        count: result.records.length,
+        transactions: result.records,
+        pagination: result.pagination,
       });
+    } catch (error) {
+      return handleReportError(res, error);
     }
+  };
 
-    const dateRange = getDateRange(req);
+  /**
+   * 4. Generate account statement.
+   */
+  const accountStatement = async (req: Request, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+      }
 
-    const data = await getAccountStatement(
-      req.user.organizationId,
-      accountId,
-      dateRange
-    );
+      const accountId = req.params.accountId;
+      if (typeof accountId !== "string" || !Types.ObjectId.isValid(accountId)) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid account ID",
+        });
+      }
 
-    return res.status(200).json(data);
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Server error";
+      await deps.assertAccountAccess(
+        req.user.organizationId,
+        accountId,
+        req.user.userId,
+        req.user.role
+      );
 
-    return res.status(
-      message.includes("not found") ? 404 : 400
-    ).json({ message });
-  }
+      const dateRange = parseDateRange(req);
+      const { page, limit } = parsePagination(req, 100, 500);
+
+      const data = await deps.getAccountStatement(
+        req.user.organizationId,
+        accountId,
+        { dateRange, page, limit }
+      );
+
+      return res.status(200).json(data);
+    } catch (error) {
+      return handleReportError(res, error);
+    }
+  };
+
+  return {
+    accountSummary,
+    transactionSummary,
+    transactionReport,
+    accountStatement,
+  };
 };
+
+const defaultHandlers = createReportHandlers();
+
+export const accountSummary = defaultHandlers.accountSummary;
+export const transactionSummary = defaultHandlers.transactionSummary;
+export const transactionReport = defaultHandlers.transactionReport;
+export const accountStatement = defaultHandlers.accountStatement;
